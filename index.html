@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>NASA GIBS Layer Explorer | DSC 106 Prototype</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+    <script src="script.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <nav class="topline" aria-label="Project links">
+        <span>DSC 106 Initial Prototype</span>
+        <a href="https://worldview.earthdata.nasa.gov/" target="_blank" rel="noreferrer">NASA Worldview</a>
+      </nav>
+      <div class="header-grid">
+        <div>
+          <p class="eyebrow">NASA Global Imagery Browse Services</p>
+          <h1>What Can NASA's Satellite Layers Reveal About Earth?</h1>
+          <p class="lede">
+            This prototype turns NASA GIBS layer metadata into an explorable catalog of environmental observations:
+            categories, temporal coverage, naming complexity, and live map previews from satellite imagery services.
+          </p>
+        </div>
+        <div class="source-meta" aria-live="polite">
+          <div>
+            <span class="meta-label">Layers</span>
+            <strong id="total-layers">Loading</strong>
+          </div>
+          <div>
+            <span class="meta-label">Source</span>
+            <strong>NASA GIBS WMS</strong>
+          </div>
+          <div>
+            <span class="meta-label">Updated</span>
+            <strong id="updated-at">Loading</strong>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="control-band" aria-label="Dataset filters">
+        <label class="search-box">
+          <span>Layer search</span>
+          <input id="search-input" type="search" placeholder="Temperature, aerosol, fire..." autocomplete="off" />
+        </label>
+        <label>
+          <span>Earth system</span>
+          <select id="system-filter"></select>
+        </label>
+        <label>
+          <span>GIBS category</span>
+          <select id="category-filter"></select>
+        </label>
+        <fieldset>
+          <legend>Cadence</legend>
+          <div id="cadence-filter" class="segmented"></div>
+        </fieldset>
+        <label class="checkbox-line">
+          <input id="time-toggle" type="checkbox" />
+          <span>Time-enabled only</span>
+        </label>
+      </section>
+
+      <section class="metric-strip" aria-live="polite">
+        <article>
+          <span class="metric-label">Visible layers</span>
+          <strong id="visible-count">0</strong>
+        </article>
+        <article>
+          <span class="metric-label">Top category</span>
+          <strong id="top-category">-</strong>
+        </article>
+        <article>
+          <span class="metric-label">Median active span</span>
+          <strong id="median-years">-</strong>
+        </article>
+        <article>
+          <span class="metric-label">Time-enabled share</span>
+          <strong id="time-share">-</strong>
+        </article>
+      </section>
+
+      <section class="overview-grid">
+        <article class="panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Visualization 1</p>
+              <h2>NASA Dataset Categories</h2>
+            </div>
+            <button class="text-button" id="reset-category" type="button">Reset</button>
+          </div>
+          <p class="caption">Layer count by top-level GIBS category. Selecting a bar narrows the rest of the page.</p>
+          <div id="category-chart" class="chart large-chart"></div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Visualization 2</p>
+              <h2>Earth System Distribution</h2>
+            </div>
+          </div>
+          <p class="caption">A derived grouping that shows how NASA's catalog spans atmosphere, ocean, land, hazards, imagery, and human systems.</p>
+          <div id="system-donut" class="chart donut-chart"></div>
+        </article>
+
+        <article class="panel preview-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Live WMS Preview</p>
+              <h2 id="preview-title">Satellite Layer Preview</h2>
+            </div>
+          </div>
+          <figure>
+            <img id="preview-image" alt="NASA GIBS layer map preview" />
+            <figcaption id="preview-caption">Selecting a layer updates this NASA WMS map preview.</figcaption>
+          </figure>
+        </article>
+      </section>
+
+      <section class="analysis-grid">
+        <article class="panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Visualization 3</p>
+              <h2>Layer Name Lengths</h2>
+            </div>
+          </div>
+          <p class="caption">Name length acts as a quick proxy for how technical and instrument-specific a layer is.</p>
+          <div id="histogram-chart" class="chart medium-chart"></div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Visualization 5</p>
+              <h2>Layer Complexity</h2>
+            </div>
+          </div>
+          <p class="caption">Complexity combines naming tokens, styles, temporal intervals, and active data span.</p>
+          <div id="scatter-chart" class="chart medium-chart"></div>
+        </article>
+      </section>
+
+      <section class="panel bubble-section">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">Visualization 6</p>
+            <h2>NASA Dataset Bubble Visualization</h2>
+          </div>
+        </div>
+        <p class="caption">Bubble size represents layer count within each GIBS category. Selecting a bubble filters the prototype.</p>
+        <div id="bubble-chart" class="chart bubble-chart"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">Visualization 4</p>
+            <h2>Longest Dataset Layer Names</h2>
+          </div>
+        </div>
+        <p class="caption">The longest labels often expose the catalog's scientific vocabulary: satellite, instrument, level, timing, and measurement type.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Layer</th>
+                <th>Category</th>
+                <th>Cadence</th>
+                <th>Years</th>
+                <th>Length</th>
+              </tr>
+            </thead>
+            <tbody id="longest-table"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="prototype-notes">
+        <div>
+          <p class="eyebrow">Project Direction</p>
+          <h2>Prototype Status</h2>
+        </div>
+        <p>
+          The current version establishes the project structure, connects to real NASA metadata, and sketches the major interactions:
+          filtering, hovering, selecting categories, and previewing map layers. The next design pass can add stronger narrative
+          annotation, guided scroll sections, and comparisons between specific climate events or environmental themes.
+        </p>
+      </section>
+    </main>
+
+    <div id="tooltip" role="status" aria-live="polite"></div>
+  </body>
+</html>
